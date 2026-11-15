@@ -864,52 +864,112 @@ let json = try EDSTheme.shared.exportJSONString()
 
 `EDSSettingKit` 把「设置页」从手写 View 变成一份声明：宿主描述有哪些项、怎么存、什么时候生效，库负责渲染、读写、校验与同步。
 
+### 最小可运行接入
+
 ```swift
 import SwiftUI
 import EDSSettingKit
 
 enum Prefs {
     static let autoUpdate = EDSSettingKey("general.autoUpdate", default: true)
-    static let language = EDSSettingKey("general.language", default: "system")
+    static let exportDir = EDSSettingKey("general.exportDir", default: "")
+    static let advancedMode = EDSSettingKey("general.advanced", default: false)
+    static let voice = EDSSettingKey("general.voice", default: "xiaoxiao")
+    static let quality = EDSSettingKey("general.quality", default: 0.6)
+    static let stageBefore = EDSSettingKey("pipeline.before", default: "")
+    static let stageDuring = EDSSettingKey("pipeline.during", default: "")
 }
 
-let page = EDSSettingPage(
-    id: "settings.general",
-    title: .key("settings.title"),
-    sections: [
-        EDSSettingSection(
-            id: "general",
-            header: "通用",
-            style: .plain,
-            items: [
-                EDSSettingItem(
-                    id: "autoUpdate",
-                    title: "自动更新",
-                    subtitle: "启动后检查新版本",
-                    icon: .init(systemName: "arrow.triangle.2.circlepath", role: .brand),
-                    control: .toggle(.stored(Prefs.autoUpdate))
-                ),
-                EDSSettingItem(
-                    id: "language",
-                    title: "显示语言",
-                    icon: .init(systemName: "globe", role: .neutral),
-                    control: .choice(
-                        .stored(Prefs.language),
-                        style: .segmented,
-                        options: [
-                            EDSSettingOption(value: "system", title: "跟随系统"),
-                            EDSSettingOption(value: "zh", title: "中文"),
-                            EDSSettingOption(value: "en", title: "English"),
-                        ]
-                    )
-                ),
-            ]
-        )
-    ]
-)
+struct GeneralSettingsPage: View {
+    private let page = EDSSettingPage(
+        id: "settings.general",
+        title: .key("settings.title"),
+        sections: [
+            EDSSettingSection(
+                id: "general",
+                header: "通用",
+                style: .plain,
+                items: [
+                    EDSSettingItem(
+                        id: "autoUpdate",
+                        title: "自动更新",
+                        subtitle: "启动后检查新版本",
+                        icon: .init(systemName: "arrow.triangle.2.circlepath", role: .brand),
+                        control: .toggle(.stored(Prefs.autoUpdate))
+                    ),
+                    EDSSettingItem(
+                        id: "exportDir",
+                        title: "导出目录",
+                        icon: .init(systemName: "folder", role: .neutral),
+                        control: .text(
+                            .stored(Prefs.exportDir),
+                            placeholder: "~/Documents",
+                            kind: .path
+                        )
+                    ),
+                ]
+            )
+        ]
+    )
 
-EDSSettingPageView(page: page)
+    var body: some View {
+        EDSSettingPageView(page: page)
+    }
+}
 ```
+
+这段已经能跑：默认存储是 `EDSUserDefaultsStore()`，值落在 `UserDefaults.standard`，key 就是 `EDSSettingKey` 里的名字（如 `general.autoUpdate`）。读写、默认值、类型修复都由库完成，宿主不碰 `UserDefaults`。
+
+### 两种入口
+
+| 入口 | session 谁持有 | 适用 |
+|---|---|---|
+| `EDSSettingPageView(page:)` | 库创建，随视图销毁 | 一次性页面；草稿不跨视图 |
+| `EDSSettingPageView(session:)` | 宿主 | 要 `.hidden` 提交条、跨页面读草稿、取消动作 |
+
+示例：宿主自放保存按钮（TTSMate 的 toolbar 保存就是这种）。
+
+```swift
+struct PipelineSettingsPage: View {
+    @State private var session: EDSSettingSession
+
+    @MainActor
+    init() {
+        _session = State(initialValue: EDSSettingSession(page: Self.makePage()))
+    }
+
+    var body: some View {
+        EDSSettingPageView(session: session, commitBar: .hidden)
+            .toolbar {
+                ToolbarItem {
+                    Button("保存") {
+                        Task { try? await session.apply(.page) }
+                    }
+                    .disabled(!session.isDirty(.page) || session.isApplying)
+                }
+            }
+    }
+
+    // 该页的分节声明为 commit: .staged(scope: .page)
+    private static func makePage() -> EDSSettingPage { /* 见「两种生效模型」 */ }
+}
+```
+
+语言切换注意：`.string` 文案在声明构造时求值，切语言后需要重建声明。库建 session 时给页面挂 `.id(languageToken)`；宿主持有 session 时用 `session.update(page:policy:)`。
+
+### 选择存储
+
+| 场景 | 写法 |
+|---|---|
+| 默认（`UserDefaults.standard`） | `EDSSettingPageView(page: page)` |
+| App Group | `EDSSettingKey("k", default: v, store: .suite("group.com.example"))` |
+| Keychain | `EDSSettingPageView(page: page, store: EDSKeychainStore(service: "com.example.app"))` |
+| 异步后端 | `EDSSettingSession(page: page, asyncStore: myStore)` + `.task { try? await session.reload() }` |
+| 自定义 | 实现 `EDSSettingStore` 的四个方法：`readRaw` / `writeRaw` / `remove(at:)` / `commitBatch` |
+
+Keychain 只承载 `.stored` 地址，会参与暂存提交；系统状态（开机自启、授权）用下一节的 `computed` 源。
+
+异步后端的两点差异：即时写入是**乐观**的（先改界面再落盘，失败回滚并广播 `.reverted`）；初始化不阻塞，需要宿主 `await session.reload()`。
 
 ### 两种生效模型
 
@@ -918,19 +978,148 @@ EDSSettingPageView(page: page)
 | 即时 | 默认 | 改了就写、写成功才广播 |
 | 暂存 | `commit: .staged(scope: .section / .page)` | 先进草稿，点「应用」才原子提交并只广播一次 |
 
-暂存组可以挂组级校验器，`blocking` 问题会禁用「应用」——适合「三个阶段都选定才算配置完成」这类复合设置。
-
-### 与宿主同步
+暂存组可以挂组级校验器，`blocking` 问题会禁用「应用」：
 
 ```swift
-let session = EDSSettingSession(page: page)   // 宿主持有
-session.onChange = { changeSet in
-    // 主题、语言这类需要立即生效的设置在这里处理
+private struct PipelineValidator: EDSSettingSectionValidating {
+    func validate(_ draft: EDSSettingDraftReading) -> [EDSSettingIssue] {
+        let stages = [draft.value(Prefs.stageBefore), draft.value(Prefs.stageDuring)]
+        guard stages.contains(where: \.isEmpty) else { return [] }
+        return [
+            EDSSettingIssue(
+                itemID: "stageBefore",
+                severity: .blocking,
+                message: .string("三个阶段都填完才能应用")
+            )
+        ]
+    }
 }
-EDSSettingPageView(session: session)
+
+EDSSettingSection(
+    id: "pipeline",
+    header: "流程配置",
+    footer: "三个阶段都选定后才会生效。",
+    style: .carded,
+    items: [ /* 三个阶段的行 */ ],
+    commit: .staged(scope: .section),
+    validator: PipelineValidator()
+)
 ```
 
-写入顺序固定为：`onWillChange`（可注册补偿）→ 写存储 → 更新镜像 → `onChange` → `onDidApply`。
+### 读取当前值
+
+```swift
+// 页面内 / 有 session：草稿优先
+let enabled = try session.value(for: Prefs.autoUpdate)
+
+// 页面外 / 无 session：只读已落库值
+let read = try EDSUserDefaultsStore().read(Prefs.autoUpdate)
+read.value    // 值
+read.source   // .stored / .defaulted / .repaired
+
+// computed 源（系统状态）不在 store 里，只能走 session
+let launchAtLogin = try session.value(for: launchAtLoginSource)
+```
+
+`computed` 源长这样（读系统状态、写系统 API，失败就抛错让界面回滚）：
+
+```swift
+let launchAtLoginSource = EDSSettingSource<Bool>.computed(
+    id: "system.launchAtLogin",
+    read: { AutoLaunchManager.shared.isEnabled },
+    write: { enabled in
+        guard AutoLaunchManager.shared.setEnabled(enabled) else {
+            throw NSError(domain: "launchAtLogin", code: 1)
+        }
+    }
+)
+
+EDSSettingItem(
+    id: "launchAtLogin",
+    title: "开机自启",
+    icon: .init(systemName: "power", role: .warning),
+    control: .toggle(launchAtLoginSource),
+    refreshesOnActivate: true   // 回到前台重读系统状态
+)
+```
+
+| 场景 | API | 返回的是 |
+|---|---|---|
+| 页面内 | `session.value(for:)` | 草稿优先——暂存组未 Apply 时也是新值 |
+| 页面外 | `store.read(key)` | 已落库值，不含草稿 |
+| 只有 item id | `session.storedValue(for:)` | 类型擦除值，需 `Bool.settingValue(from:)` 这类还原 |
+
+两个注意点：
+
+- 读取会 `throw`（存储或 computed 读失败）。不要用 `try?` 把"读失败"和"没设置过"混成同一个默认值，至少用 `read.source` 区分。
+- 暂存模式下 `session.value` 返回草稿；要"上次 Apply 的值"就用 `store.read` 绕过草稿。
+
+### 常用进阶
+
+**条件显隐**——A 的取值决定 B 出不出现：
+
+```swift
+EDSSettingItem(
+    id: "qualityDetail",
+    title: "画质细节",
+    control: .number(.stored(Prefs.quality), range: 0...1, step: 0.05, style: .slider),
+    visibility: .shownWhen(.equals(Prefs.advancedMode, true))
+)
+```
+
+四种效果：`.hiddenWhen` / `.shownWhen` / `.disabledWhen` / `.enabledWhen`，草稿参与求值。隐藏项的值保留并仍会提交。
+
+**可搜索长列表子页**：
+
+```swift
+// voiceOptions: [EDSSettingOption]，每项 value 唯一
+EDSSettingItem(
+    id: "voice",
+    title: "音色",
+    control: .choice(.stored(Prefs.voice), style: .page, options: voiceOptions)
+)
+```
+
+宿主必须在外层提供 `NavigationStack`，否则点了没反应：
+
+```swift
+NavigationStack {
+    EDSSettingPageView(page: page, navigation: .hostProvided)
+}
+```
+
+**自定义行**（声明里只写 id，视图由宿主注册）：
+
+```swift
+@MainActor
+func makeRegistry() -> EDSSettingRowRegistry {
+    var registry = EDSSettingRowRegistry()
+    registry.register(id: "folderPermission") { _, _ in
+        Button("授权…") { }
+    }
+    return registry
+}
+
+// body 里
+EDSSettingPageView(page: page, registry: makeRegistry())
+```
+
+**声明迁移**：
+
+```swift
+EDSSettingPage(
+    id: "settings.general",
+    sections: [/* ... */],
+    schemaVersion: 2,
+    migrations: [
+        EDSSettingMigration(from: 1, to: 2) {
+            // 把旧 key 的值搬到新 key
+        }
+    ]
+)
+```
+
+基线版本不写任何元数据；只有真的需要迁移时才写库保留 key `settingkit.schema.<pageID>`。
 
 ### 能力一览
 
@@ -939,11 +1128,10 @@ EDSSettingPageView(session: session)
 - 条件显隐与禁用：`shownWhen / hiddenWhen / disabledWhen / enabledWhen`，草稿参与求值
 - 校验：字段级 + 组级；隐藏项的可见性通过 `EDSSettingDraftReading.isVisible(itemID:)` 交给校验器
 - 冲突：外部修改会阻塞提交，用户选择「保留草稿」或「载入最新值」
+- 读取：`session.value(for:)`（草稿优先）/ `store.read(key)`（已落库）；computed 源只能走 session
 - 诊断：`session.diagnostics()` + `EDSSettingDiagnosticsView`
 - macOS：页级 `⌘⏎` 应用 / `⌘⇧⏎` 还原；`columns: .two` 双列
 - 迁移：`schemaVersion` + `migrations` 链
-
-> 子页面（`.choice(.page)`）要求宿主在外层提供 `NavigationStack`，并传 `navigation: .hostProvided`；缺失时 Debug 会断言并显示诊断行。
 
 ## 8. Catalog 与 Preview
 
