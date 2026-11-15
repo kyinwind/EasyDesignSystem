@@ -1,0 +1,21 @@
+/* EDSSettingKit 内置文案 */
+"settingkit.apply" = "Apply";
+"settingkit.revert" = "Revert";
+"settingkit.reset" = "Reset to Default";
+"settingkit.noChanges" = "No Changes";
+"settingkit.conflict.title" = "Modified Elsewhere";
+"settingkit.conflict.message" = "This setting was changed outside this page.";
+"settingkit.conflict.keepDraft" = "Keep My Edit";
+"settingkit.conflict.loadLatest" = "Load Latest";
+"settingkit.conflict.blocked" = "Resolve conflicts before applying.";
+"settingkit.readFailed" = "Failed to load";
+"settingkit.retry" = "Retry";
+"settingkit.reconciliation.message" = "Some settings were applied but could not be rolled back. Please review.";
+"settingkit.action.saved" = "Saved";
+"settingkit.dirty" = "Unsaved changes";
+"settingkit.blocking" = "Resolve the issues below before applying.";
+"settingkit.search" = "Search";
+"settingkit.search.empty" = "No matches";
+"settingkit.search.clear" = "Clear search";
+"settingkit.navigation.required" = "This page has sub-pages but no NavigationStack. Wrap the host view in a NavigationStack and pass navigation: .hostProvided.";
+"settingkit.swatches.preview" = "Semantic color preview";

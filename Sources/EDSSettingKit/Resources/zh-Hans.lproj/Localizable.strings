@@ -1,0 +1,21 @@
+/* EDSSettingKit 内置文案 */
+"settingkit.apply" = "应用";
+"settingkit.revert" = "还原";
+"settingkit.reset" = "恢复默认";
+"settingkit.noChanges" = "无修改";
+"settingkit.conflict.title" = "已被外部修改";
+"settingkit.conflict.message" = "该设置在页面外被改动过。";
+"settingkit.conflict.keepDraft" = "保留我的修改";
+"settingkit.conflict.loadLatest" = "载入最新值";
+"settingkit.conflict.blocked" = "请先处理冲突再应用。";
+"settingkit.readFailed" = "读取失败";
+"settingkit.retry" = "重试";
+"settingkit.reconciliation.message" = "部分设置已生效但无法回滚，请核对。";
+"settingkit.action.saved" = "已保存";
+"settingkit.dirty" = "有未保存的修改";
+"settingkit.blocking" = "请先解决下面标注的问题再应用。";
+"settingkit.search" = "搜索";
+"settingkit.search.empty" = "没有匹配项";
+"settingkit.search.clear" = "清除搜索";
+"settingkit.navigation.required" = "该页面包含子页面，但外层没有 NavigationStack。请把宿主视图包进 NavigationStack，并传入 navigation: .hostProvided。";
+"settingkit.swatches.preview" = "语义色预览";

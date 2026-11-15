@@ -20,6 +20,10 @@ let package = Package(
             name: "EasyDesignSystemCatalog",
             targets: ["EasyDesignSystemCatalog"]
         ),
+        .library(
+            name: "EDSSettingKit",
+            targets: ["EDSSettingKit"]
+        ),
     ],
     targets: [
         .target(
@@ -38,8 +42,19 @@ let package = Package(
         ),
         .target(
             name: "EasyDesignSystemCatalog",
-            dependencies: ["EasyDesignSystem"],
+            dependencies: ["EasyDesignSystem", "EDSSettingKit"],
             path: "Examples/Catalog"
+        ),
+        .target(
+            name: "EDSSettingKit",
+            dependencies: ["EasyDesignSystem"],
+            resources: [
+                .process("Resources")
+            ]
+        ),
+        .testTarget(
+            name: "EDSSettingKitTests",
+            dependencies: ["EDSSettingKit"]
         ),
         .testTarget(
             name: "EasyDesignSystemTests",

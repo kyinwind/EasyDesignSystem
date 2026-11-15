@@ -39,6 +39,13 @@ struct PlatformCatalogContentView: View {
                     .tabItem {
                         Label("适配", systemImage: "rectangle.3.group")
                     }
+
+                EDSSettingKitGallery()
+                    .accessibilityIdentifier("catalog.settingkit")
+                    .tag(4)
+                    .tabItem {
+                        Label("设置页", systemImage: "gearshape.2")
+                    }
             }
             .modifier(CatalogWindowSizeModifier())
             .modifier(CatalogSplitWidthModifier())

@@ -2,6 +2,39 @@
 
 本项目遵循语义化版本管理。`1.0.0` 前，patch 版本用于向后兼容的新增、可见性提升和 Bug 修复；minor 版本用于有架构意义的节点、行为变更或新的对外模型。`1.0.0` 后，新增公开 API 按标准语义化版本管理进入 minor 版本。
 
+## 0.6.0 — 2026-11-15
+
+### Added
+
+- 新增 `EDSSettingKit` target / product：配置驱动的设置页（P0 / P1 均已交付）。
+  - 声明层：`EDSSettingPage` / `EDSSettingSection` / `EDSSettingItem`、文案（延迟解析 / 立即求值两种）、图标语义角色、状态徽标。
+  - 值源层：`EDSSettingSource<Value>` 的 `stored` 与 `computed`（稳定 id、可抛错读写、可选默认值与 reset）。
+  - 存储层：`EDSSettingStore` 协议、`EDSUserDefaultsStore`（standard + App Group suite）、`EDSInMemoryStore`。
+  - 会话层：即时与暂存提交、草稿、还原 / 恢复默认、冲突检测与解决、写入管线（`onWillChange` 补偿 → 写入 → 更新镜像 → `onChange` → `onDidApply`）、动作三阶段（prepare → 确认 → run(progress)）、声明热更新（displayOnly / structural）。
+  - 校验：声明期 D1–D10（P0 覆盖 D1/D2/D4/D5/D6/D7/D9/D10）。
+  - 资源：`en` / `zh-Hans` 内置文案。
+- 渲染层：`EDSSettingPageView`（库建 / 宿主建 session 两种入口）、行渲染（图标、徽标、冲突与读取失败态）、八种控件、`.plain`/`.carded` 分组、分组级与页级提交条、确认弹窗、`.edsSettingReloadOnActivate()`。
+- Catalog 新增 `EDSSettingKitGallery` 演示页（接入 PlatformCatalog 第五个 tab）。
+- 新增 VideoHero 通用页迁移演练 `EDSSettingKitMigrationDrill`：5/5 项可声明化，含 computed 源、主题副作用补偿与诊断动作。
+- 新增 SettingKit 页面的无障碍审计用例（`EDSPlatformCatalogUITests`）。
+- macOS 快捷键与双列布局（P1）：页级提交条支持 `⌘⏎` 应用 / `⌘⇧⏎` 还原；`columns: .two` 按分节均分双列（仅 macOS，其它平台回落单列）。
+- 整页搜索（P1）：`EDSSettingSearch` + `EDSSettingPageView(searchEnabled:)`，按标题 / 副标题 / item id 过滤行并隐藏空分组。
+- 声明版本与迁移（P1）：`schemaVersion` + `migrations` 链；缺少步骤或迁移抛错时记录 `migrationFailure` 且不前进版本；基线版本不写元数据。
+- 诊断面板（P1）：`session.diagnostics()` 快照 + `EDSSettingDiagnosticsView`，展示值来源、脏标记、可见性、冲突、读失败、迁移失败。
+- 异步存储（P1）：`EDSSettingAsyncStore`；会话支持 `init(page:asyncStore:)`、`apply`/`set`/`reload` 的 async 重载、乐观即时写入（`setOptimistically`，失败回滚并广播 `.reverted`）、`flushPendingWrites`、`isApplying`。
+- 离页行为（P1）：`leaveBehavior: .discard`（默认）/ `.keep`，以及公开的 `discardAllDrafts()`。
+- Keychain 参考实现（P1）：`EDSKeychainStore`（service + account、access group、数据保护 keychain、四种值类型编码、`throws` 错误契约），可参与暂存提交；测试使用可替换后端，不触碰真实钥匙串。
+- 注册表与色块 accessory（P1）：`EDSSettingRowRegistry`（页面级、builder 拿到 item + session、last-wins；未注册时 Debug 诊断 / Release 隐藏）；`.swatches` 语义色预览落地。
+- 子页面与选择页搜索（P1）：`.choice(.page)` 打开内建可搜索列表，选中写回同一 source（暂存模式写草稿）；`EDSSettingOption.keywords` 让 `.key` 文案也能被搜索；`EDSSettingPage.requiresNavigationStack` + `navigation: .hostProvided` 声明与诊断。
+- 条件显隐（P1）：`EDSSettingCondition`（equals / contains / all / any / not）+ 四种效果（hidden / shown / disabled / enabled）；求值草稿优先并回落到默认值；`EDSSettingDraftReading.isVisible/isEnabled` 供校验器判断；声明期 D8a/b/c。
+- 单测 98 项，覆盖存储、声明校验、即时 / 暂存提交、补偿与回滚、冲突、动作状态机、提交条状态、条件显隐。
+
+### Compatibility
+
+- 不改变任何既有公开 API；不引入第三方依赖（Keychain 用系统 Security 框架）。
+- 最低平台保持 iOS 17 / macOS 14；`EDSSettingKit` 与 `EasyDesignSystem` 同版本发布。
+- 新增独立 product，宿主不引入时零影响；回滚只需移除依赖。
+
 ## 0.5.5 — 2026-10-05
 
 ### Fixed

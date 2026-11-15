@@ -212,4 +212,15 @@ final class EDSPlatformCatalogUITests: XCTestCase {
             return false
         }
     }
+    #if os(iOS)
+    func testSettingKitGalleryPassesAccessibilityAudit() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        app.tabBars.buttons["设置页"].tap()
+        XCTAssertTrue(app.staticTexts["EDSSettingKit 演示"].waitForExistence(timeout: 5))
+
+        try app.performAccessibilityAudit()
+    }
+    #endif
 }

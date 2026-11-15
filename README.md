@@ -144,6 +144,12 @@ dependencies: [
 import EasyDesignSystem
 ```
 
+需要配置驱动的设置页时，再额外依赖 `EDSSettingKit` product（同包同版本）：
+
+```swift
+import EDSSettingKit
+```
+
 ## 3. 使用向导
 
 如果你只想快速开始，完成下面两个步骤就可以使用 EasyDesignSystem。后续章节都是更详细的规则、定制能力和组件参考，可以需要时再阅读。
@@ -854,7 +860,92 @@ let data = try EDSTheme.shared.exportJSON()
 let json = try EDSTheme.shared.exportJSONString()
 ```
 
-## 7. Catalog 与 Preview
+## 7. 配置驱动设置页（EDSSettingKit）
+
+`EDSSettingKit` 把「设置页」从手写 View 变成一份声明：宿主描述有哪些项、怎么存、什么时候生效，库负责渲染、读写、校验与同步。
+
+```swift
+import SwiftUI
+import EDSSettingKit
+
+enum Prefs {
+    static let autoUpdate = EDSSettingKey("general.autoUpdate", default: true)
+    static let language = EDSSettingKey("general.language", default: "system")
+}
+
+let page = EDSSettingPage(
+    id: "settings.general",
+    title: .key("settings.title"),
+    sections: [
+        EDSSettingSection(
+            id: "general",
+            header: "通用",
+            style: .plain,
+            items: [
+                EDSSettingItem(
+                    id: "autoUpdate",
+                    title: "自动更新",
+                    subtitle: "启动后检查新版本",
+                    icon: .init(systemName: "arrow.triangle.2.circlepath", role: .brand),
+                    control: .toggle(.stored(Prefs.autoUpdate))
+                ),
+                EDSSettingItem(
+                    id: "language",
+                    title: "显示语言",
+                    icon: .init(systemName: "globe", role: .neutral),
+                    control: .choice(
+                        .stored(Prefs.language),
+                        style: .segmented,
+                        options: [
+                            EDSSettingOption(value: "system", title: "跟随系统"),
+                            EDSSettingOption(value: "zh", title: "中文"),
+                            EDSSettingOption(value: "en", title: "English"),
+                        ]
+                    )
+                ),
+            ]
+        )
+    ]
+)
+
+EDSSettingPageView(page: page)
+```
+
+### 两种生效模型
+
+| 模型 | 声明方式 | 行为 |
+|---|---|---|
+| 即时 | 默认 | 改了就写、写成功才广播 |
+| 暂存 | `commit: .staged(scope: .section / .page)` | 先进草稿，点「应用」才原子提交并只广播一次 |
+
+暂存组可以挂组级校验器，`blocking` 问题会禁用「应用」——适合「三个阶段都选定才算配置完成」这类复合设置。
+
+### 与宿主同步
+
+```swift
+let session = EDSSettingSession(page: page)   // 宿主持有
+session.onChange = { changeSet in
+    // 主题、语言这类需要立即生效的设置在这里处理
+}
+EDSSettingPageView(session: session)
+```
+
+写入顺序固定为：`onWillChange`（可注册补偿）→ 写存储 → 更新镜像 → `onChange` → `onDidApply`。
+
+### 能力一览
+
+- 值源：`UserDefaults` / App Group / Keychain / 自定义 store / 异步 store；系统状态用 `computed` 源
+- 控件：开关、选择（菜单 / 分段 / 可搜索子页）、数值、整数、文本（含密码）、只读、动作（异步 + 二次确认）
+- 条件显隐与禁用：`shownWhen / hiddenWhen / disabledWhen / enabledWhen`，草稿参与求值
+- 校验：字段级 + 组级；隐藏项的可见性通过 `EDSSettingDraftReading.isVisible(itemID:)` 交给校验器
+- 冲突：外部修改会阻塞提交，用户选择「保留草稿」或「载入最新值」
+- 诊断：`session.diagnostics()` + `EDSSettingDiagnosticsView`
+- macOS：页级 `⌘⏎` 应用 / `⌘⇧⏎` 还原；`columns: .two` 双列
+- 迁移：`schemaVersion` + `migrations` 链
+
+> 子页面（`.choice(.page)`）要求宿主在外层提供 `NavigationStack`，并传 `navigation: .hostProvided`；缺失时 Debug 会断言并显示诊断行。
+
+## 8. Catalog 与 Preview
 
 ### 密集工具栏的命令组合
 
@@ -930,7 +1021,7 @@ Package 提供 `EasyDesignSystemCatalog` library target，用于在 Xcode Canvas
 
 建议在各平台的浅色和深色外观下检查 Gallery，特别关注 Page 的背景继承、Group/Card 的层级、触控目标以及局部主题作用域。
 
-## 8. 开发与验证
+## 9. 开发与验证
 
 ```bash
 swift build
@@ -943,6 +1034,6 @@ Scripts/validate-platform-builds.sh
 
 升级既有 macOS 项目或主题 JSON 时，请参阅 [`docs/多平台迁移指南.md`](docs/多平台迁移指南.md)。平台边界、颜色导出规则和当前限制也记录在该文档中。
 
-## 9. License
+## 10. License
 
 See [`LICENSE`](LICENSE).
