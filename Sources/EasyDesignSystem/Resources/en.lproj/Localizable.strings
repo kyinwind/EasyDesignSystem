@@ -9,3 +9,8 @@
 "EDSActionBar.save.title" = "Save";
 "EDSActionBar.cancel.title" = "Cancel";
 "EDSActionBar.hint.shortcut" = "Shortcut";
+
+"EDSTextEditor.menu.format" = "Format";
+"EDSTextEditor.zoom.in" = "Bigger";
+"EDSTextEditor.zoom.out" = "Smaller";
+"EDSTextEditor.zoom.reset" = "Actual Size";

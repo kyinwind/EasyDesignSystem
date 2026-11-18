@@ -9,3 +9,8 @@
 "EDSActionBar.save.title" = "保存";
 "EDSActionBar.cancel.title" = "取消";
 "EDSActionBar.hint.shortcut" = "快捷键";
+
+"EDSTextEditor.menu.format" = "格式";
+"EDSTextEditor.zoom.in" = "放大";
+"EDSTextEditor.zoom.out" = "缩小";
+"EDSTextEditor.zoom.reset" = "实际大小";
