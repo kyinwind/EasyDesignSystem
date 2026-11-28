@@ -104,6 +104,23 @@ public struct EDSDesignSystemGallery: View {
                 }
             }
 
+            EDSPageSection("导航与任务进度") {
+                GalleryExample("EDSBreadcrumb", usage: "EDSBreadcrumb(items: [...])") {
+                    EDSBreadcrumb(items: [
+                        .init(id: "home", title: "首页", systemImage: "house", action: {}),
+                        .init(id: "settings", title: "参数设置", action: {}),
+                        .init(id: "editor", title: "编辑与导出", isCurrent: true)
+                    ])
+                }
+                GalleryExample("EDSProgressStatusBar", usage: "EDSProgressStatusBar(message, fractionCompleted: progress)") {
+                    VStack(spacing: EDSTheme.shared.spacing.sm) {
+                        EDSProgressStatusBar("正在处理文件", fractionCompleted: progress)
+                        Slider(value: $progress, in: 0...1)
+                        EDSProgressStatusBar("正在准备资源", fractionCompleted: nil)
+                    }
+                }
+            }
+
             EDSPageSection("状态反馈") {
                 GalleryExample(
                     "EDSProgressPanel",
