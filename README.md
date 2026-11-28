@@ -1133,6 +1133,24 @@ EDSSettingPage(
 - macOS：页级 `⌘⏎` 应用 / `⌘⇧⏎` 还原；`columns: .two` 双列
 - 迁移：`schemaVersion` + `migrations` 链
 
+### 面包屑导航与全宽进度状态条（0.6.2）
+
+```swift
+EDSBreadcrumb(items: [
+    .init(id: "home", title: "首页", systemImage: "house", action: goHome),
+    .init(id: "settings", title: "参数设置", action: openSettings),
+    .init(id: "editor", title: "编辑与导出", isCurrent: true)
+])
+
+EDSProgressStatusBar(
+    statusMessage,
+    fractionCompleted: progress, // Double?：nil 表示不确定进度
+    fillOpacity: 0.20
+)
+```
+
+面包屑节点使用调用者提供的稳定 id，支持禁用和当前节点，空间不足时换行。调用者负责本地化、路由与未保存确认。进度状态条使用主题色比例填充，文字居中、支持长文案换行；非有限值与 nil 使用活动指示，有限值限制在 0...1。取消按钮和任务生命周期由宿主负责。
+
 ## 8. Catalog 与 Preview
 
 ### 密集工具栏的命令组合
