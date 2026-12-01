@@ -59,3 +59,34 @@ struct EDSValueScale {
         return (normalized(value) - range.lowerBound) / (range.upperBound - range.lowerBound)
     }
 }
+
+extension EDSValueScale {
+    struct Tick {
+        let value: Double
+        let major: Bool
+    }
+
+    /// Major ticks are anchored to the lower bound, not the moving selection.
+    /// The upper bound remains a separate tick if it is off the regular grid.
+    func visibleTicks(around value: Double, radius: Int, majorInterval: Int) -> [Tick] {
+        guard isValid else { return [] }
+        let current = normalized(value)
+        let index = ((current - range.lowerBound) / step).rounded()
+        let interval = Double(max(1, majorInterval))
+        let radius = max(0, min(250, radius))
+        var ticks: [Tick] = []
+        for offset in -radius...radius {
+            let i = index + Double(offset)
+            let tick = range.lowerBound + i * step
+            guard i >= 0, tick <= range.upperBound + step * 1e-8 else { continue }
+            let bounded = min(tick, range.upperBound)
+            if ticks.last?.value == bounded { continue }
+            ticks.append(Tick(value: bounded, major: i.truncatingRemainder(dividingBy: interval) == 0 || bounded == range.upperBound))
+        }
+        if abs(range.upperBound - current) / step <= Double(radius) + 1,
+           !ticks.contains(where: { abs($0.value - range.upperBound) < step * 1e-8 }) {
+            ticks.append(Tick(value: range.upperBound, major: true))
+        }
+        return ticks
+    }
+}

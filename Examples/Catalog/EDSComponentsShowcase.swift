@@ -15,6 +15,7 @@ public struct EDSComponentsShowcase: View {
     @State private var enabled = true
     @State private var orange = true
     @State private var dark = true
+    @State private var rulerConfiguration = EDSRulerConfiguration.standard
 
     public init() {}
 
@@ -27,6 +28,7 @@ public struct EDSComponentsShowcase: View {
                 Toggle("Enable controls", isOn: $enabled)
                 progressSection
                 valueSection
+                rulerConfigurationSection
             }
             .padding(24)
             .frame(maxWidth: 760)
@@ -103,6 +105,42 @@ public struct EDSComponentsShowcase: View {
             case .completed: state = .idle; progress = 0
             }
         }
+    }
+
+    private var rulerConfigurationSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Ruler configuration").font(.title2.bold())
+            HStack {
+                Button("Standard") { rulerConfiguration = .standard }
+                Button("Compact") { rulerConfiguration = .compact }
+                Button("Minimal") { rulerConfiguration = .minimal }
+            }
+            EDSDurationPicker(value: $milliseconds, range: 100...500, step: 10)
+                .edsValuePickerStyle(.ruler)
+                .edsRulerConfiguration(rulerConfiguration)
+                .disabled(!enabled)
+            Toggle("Current value", isOn: $rulerConfiguration.showsValue)
+            Toggle("Step buttons", isOn: $rulerConfiguration.showsStepButtons)
+            Toggle("Tick labels", isOn: $rulerConfiguration.showsTickLabels)
+            Toggle("Unit", isOn: $rulerConfiguration.showsUnit)
+            Toggle("Background", isOn: $rulerConfiguration.showsBackground)
+            Toggle("Fade edges", isOn: $rulerConfiguration.fadesEdges)
+            Picker("Bounds", selection: $rulerConfiguration.boundsPlacement) {
+                ForEach(EDSRulerBoundsPlacement.allCases, id: \.self) { placement in
+                    Text(placement.rawValue.capitalized).tag(placement)
+                }
+            }
+            .pickerStyle(.segmented)
+            Slider(value: $rulerConfiguration.rulerHeight, in: 32...80, step: 2) {
+                Text("Height")
+            }
+            Slider(value: $rulerConfiguration.tickSpacing, in: 8...24, step: 1) {
+                Text("Tick spacing")
+            }
+            Stepper("Major tick interval: \(rulerConfiguration.majorTickInterval)",
+                    value: $rulerConfiguration.majorTickInterval, in: 1...20)
+        }
+        .easyDesign(.card)
     }
 
     private var valueSection: some View {
