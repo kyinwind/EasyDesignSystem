@@ -2,6 +2,20 @@
 
 本项目遵循语义化版本管理。`1.0.0` 前，patch 版本用于向后兼容的新增、可见性提升和 Bug 修复；minor 版本用于有架构意义的节点、行为变更或新的对外模型。`1.0.0` 后，新增公开 API 按标准语义化版本管理进入 minor 版本。
 
+## 0.6.3 — 2026-12-02
+
+### Added
+
+- 圆环进度与圆环进度按钮：`EDSCircularProgress`、`EDSCircularProgressButton`、样式、状态和数值位置配置；进度和任务状态由调用方管理。
+- `EDSValuePicker` / `EDSDurationPicker`：compact、ruler、popover 三种展示方式，支持绑定、范围、步长、单位、预设、拖动及精确输入。
+- `EDSRulerConfiguration`：standard、compact、minimal 布局预设及独立元素、尺寸、主刻度、渐隐配置。
+- `EDSComponentsShowcase` 交互预览及进度、数值边界、刻度测试。
+
+### Compatibility
+
+- 保留既有 API、target 和 iOS 17 / macOS 14 最低平台；无新增依赖。
+- Apple 平台构建及测试结果尚待确认。
+
 ## 0.6.2 — 2026-11-29
 
 ### Added

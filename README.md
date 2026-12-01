@@ -1243,3 +1243,34 @@ Scripts/validate-platform-builds.sh
 ## 10. License
 
 See [`LICENSE`](LICENSE).
+
+
+## 圆环进度与数值选择组件（0.6.3）
+
+```swift
+EDSCircularProgress(progress: 0.68)
+
+EDSCircularProgressButton(
+    progress: progress,
+    state: taskState,
+    valueText: "680 / 2,000"
+) {
+    toggleTask()
+}
+
+EDSDurationPicker(
+    value: $milliseconds,
+    range: 100...800,
+    step: 50,
+    unit: .milliseconds
+)
+.edsValuePickerStyle(.popover)
+.edsRulerConfiguration(.compact)
+```
+
+- 进度和任务状态由宿主提供，组件不执行任务。
+- `EDSValuePicker` 支持通用 Double 绑定、范围、步长、后缀、精度与预设。
+- `EDSDurationPicker` 支持毫秒、秒、分钟，绑定值以指定单位表达，不自动换算。
+- `.edsValuePickerStyle(.compact / .ruler / .popover)`（三选一）。
+- `.edsRulerConfiguration(.standard)` 默认三层，`.compact` 两层，`.minimal` 一层；也可传入自定义配置。
+- 在 Xcode 打开 `Examples/Catalog/EDSComponentsShowcase.swift` 的 Preview，交互调整组件和刻度布局。
